@@ -6,8 +6,9 @@ used in panchanga calendrics — tithi, nakshatra, yoga, karana, and dasha
 period timelines.
 
 Developed as part of the [JYAS](https://github.com/jyashq) ecosystem.
-Status: **early scaffold** — the instrument set below is stable, computation
-lands incrementally.
+Status: **in production use** — the JYAS chart engine has computed on this
+library since August 2026, with parity against the previous engine measured
+before the switch. The scope table below lists what each release added.
 
 ## Design principles
 
@@ -55,13 +56,14 @@ personal-information checks.
 
 ## Installation
 
-From source (packaging on PyPI follows the first computation release):
+From source (a PyPI package is not published yet):
 
 ```sh
 python3 -m pip install .
 ```
 
-Usage documentation lands with the first computation release.
+Each module documents the algorithm it implements in its docstrings; a usage
+guide is still to be written.
 
 ## Development
 
