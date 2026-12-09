@@ -1,43 +1,61 @@
 # jyas-ephemeris
 
-An independent ephemeris computation core in pure Python: planetary positions,
-sidereal conversions, calendar primitives, and the deterministic arithmetic
-used in panchanga calendrics — tithi, nakshatra, yoga, karana, and dasha
-period timelines.
+Build serious Jyotisha software and you eventually hit the same tollbooth: the Swiss Ephemeris,
+under AGPL or a paid licence. jyas-ephemeris is the way around it. It is an Apache-2.0 ephemeris
+core written from published astronomy (VSOP87D, ELP-2000/82, IAU nutation, Meeus) in pure
+standard-library Python, with zero runtime dependencies, and it has been in production since August
+2026.
 
-Developed as part of the [JYAS](https://github.com/jyashq) ecosystem.
-Status: **in production use** — the JYAS chart engine has computed on this
-library since August 2026, with parity against the previous engine measured
-before the switch. The scope table below lists what each release added.
+```python
+from jyas_ephemeris import (julian_day, julian_ephemeris_day, apparent_longitude_deg,
+                            sidereal_longitude_deg, nakshatra_info, tithi_info)
 
-## Design principles
+jd = julian_day(2026, 1, 14, 6.5)          # 14 Jan 2026, 06:30 UT
+jde = julian_ephemeris_day(jd)             # Terrestrial Time, via Delta T
 
-- **Independent implementation.** Algorithms are implemented from published
-  sources (standard astronomical series and conventions, printed reference
-  tables). The repository intentionally contains no third-party engine code —
-  see [Licensing](#licensing).
-- **Zero runtime dependencies.** Pure standard-library Python.
-- **Reproducible numerics.** Every function names the algorithm it implements
-  and validates against printed reference values with explicit tolerances;
-  invented references are not validation.
-- **Checked boundaries.** Tooling refuses personal-data shapes and off-licence
-  dependencies before they can land (`tools/check-privacy.sh`, enforced in CI).
+sun = apparent_longitude_deg("sun", jd)    # tropical, apparent, of date
+print(f"Sun   {sun:.4f}°  sidereal (Lahiri) {sidereal_longitude_deg(sun, 'lahiri', jde):.4f}°")
+print("Nakshatra", nakshatra_info(jd))
+print("Tithi    ", tithi_info(jd))
+```
 
-## Licensing notes
+```text
+Sun   294.0901°  sidereal (Lahiri) 269.8694°
+Nakshatra {'index': 17, 'name': 'Anuradha', 'lord': 'Saturn', 'end_jd_ut': 2461055.398368477}
+Tithi     {'index': 26, 'name': 'Ekadashi', 'paksha': 'Krishna', 'end_jd_ut': 2461055.0161043573}
+```
 
-This project is licensed Apache-2.0. It does not include, link, vendor, or
-depend on Swiss Ephemeris source or data files, which Astrodienst distributes
-under its own terms (AGPL-3.0 or a professional licence). Implementing from
-published algorithms is what keeps this codebase unencumbered and freely
-usable, including in products with their own licensing terms. Consumers who
-want an encumbered engine integrate it in their own projects, behind their own
-adapters — not here.
+## How accurate
 
-The boundary is mechanical, not aspirational: CI runs `tools/check-privacy.sh`,
-which rejects Swiss Ephemeris files, imports, and vendored data alongside
-personal-information checks.
+Measured on 2026-08-27 against NASA/JPL DE440s, apparent longitude of date, over 1900–2100:
 
-## Planned scope (0.x)
+| Body | Worst error |
+|---|---|
+| Sun, Venus | 0.46″ |
+| Mercury | 0.50″ |
+| Mars | 0.59″ |
+| Saturn | 0.77″ |
+| Jupiter | 1.07″ |
+| Moon (abridged ELP-2000/82) | 10.67″ |
+
+A nakshatra pada is 200″ wide. Ayanamsa, houses, rise/set and tithi residuals, and where each one
+comes from, are in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). The optional DE440s kernel
+(`tools/fetch-kernels.py`) is today the validation reference, found and fetched by the library
+but not yet a position source.
+
+## Why independent matters
+
+The licence boundary is mechanical, not aspirational. This repository does not include, link,
+vendor or depend on Swiss Ephemeris code or data, and CI runs `tools/check-privacy.sh`, which
+rejects its files, imports and data (alongside personal-data shapes) before they can land. Every
+function names the algorithm it implements and is checked against printed reference values with
+explicit tolerances; invented references are not validation. If you want an encumbered engine,
+integrate it in your own project behind your own adapter, not here.
+
+The Python core is the reference implementation. A Rust core comes next, held to the same
+behaviour by frozen golden vectors ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+
+## What's shipped (0.1–0.4)
 
 | Area | Status |
 |---|---|
@@ -54,16 +72,15 @@ personal-information checks.
 | Optional JPL kernel tier (DE440s fetch + discovery) | **0.1.0** (discovery + fetch helper) |
 | Dasha period engine above the astronomy layer | consumer-side (jyas) |
 
-## Installation
+## Start using it
 
-From source (a PyPI package is not published yet):
+From source (no PyPI package yet):
 
 ```sh
 python3 -m pip install .
 ```
 
-Each module documents the algorithm it implements in its docstrings; a usage
-guide is still to be written.
+Each module documents its algorithm in its docstrings; a usage guide is still to be written.
 
 ## Development
 
@@ -84,19 +101,8 @@ Optional JPL kernel for the validation tier:
 tools/fetch-kernels.py        # DE440s into the cache dir, md5-verified
 ```
 
-## Contributing
-
-Contributions are welcome under a signed CLA before first merge; see
-[CONTRIBUTING.md](CONTRIBUTING.md) and [CLA.md](CLA.md). You keep your
-copyright.
-
 ## License
 
-- Code: [Apache License 2.0](LICENSE)
-- Documentation: [CC-BY-SA-4.0](LICENSE-CC-BY-SA-4.0)
-
-## Trademarks
-
-JYAS and associated marks are trademarks of Avikalpa Kundu, under common-law
-rights pending registration. These licenses do not grant trademark rights;
-see [TRADEMARKS.md](TRADEMARKS.md).
+Code is [Apache-2.0](LICENSE); documentation is [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0). Read
+[CONTRIBUTING.md](CONTRIBUTING.md) before sending a change. JYAS is a trademark, not licensed by
+either; see [TRADEMARKS.md](TRADEMARKS.md).
